@@ -49,7 +49,7 @@
     "pinets": ">=0.13.0"
   },
   "devDependencies": {
-    "@luxalgo/vela": "git+https://github.com/Jiahonzheng/Vela.git#a37bfe4847bdaea1854a7f33e637aba99128255b",
+    "@luxalgo/vela": "git+https://github.com/Jiahonzheng/Vela.git#a65fd7843b4811aba84d9e112453d7a89b186b1b",
     "@types/node": "^26.1.1",
     "esbuild": "^0.28.0",
     "eslint": "^9.0.0",
