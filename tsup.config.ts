@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsup';
 import * as esbuild from 'esbuild';
-import { resolve } from 'node:path';
+import { relative, resolve, sep } from 'node:path';
 
 /**
  * Inlines a worker entry as a string — the same mechanism as Vela's own build.
@@ -16,13 +16,17 @@ const inlineWorker = (): esbuild.Plugin => ({
     name: 'inline-worker',
     setup(build) {
         const PREFIX = 'inline-worker:';
-        build.onResolve({ filter: /^inline-worker:/ }, (args) => ({
-            path: resolve(args.resolveDir, args.path.slice(PREFIX.length)),
-            namespace: 'inline-worker',
-        }));
+        const root = process.cwd();
+        build.onResolve({ filter: /^inline-worker:/ }, (args) => {
+            const entry = resolve(args.resolveDir, args.path.slice(PREFIX.length));
+            // esbuild includes this virtual module path in the generated bundle's comments.
+            const path = relative(root, entry).split(sep).join('/');
+            return { path, namespace: 'inline-worker' };
+        });
         build.onLoad({ filter: /.*/, namespace: 'inline-worker' }, async (args) => {
+            const entry = resolve(root, args.path);
             const out = await esbuild.build({
-                entryPoints: [args.path],
+                entryPoints: [entry],
                 bundle: true,
                 write: false,
                 format: 'iife',
@@ -31,7 +35,7 @@ const inlineWorker = (): esbuild.Plugin => ({
                 sourcemap: false,
                 target: 'es2020',
             });
-            return { contents: `export default ${JSON.stringify(out.outputFiles?.[0]?.text ?? '')};`, loader: 'js', watchFiles: [args.path] };
+            return { contents: `export default ${JSON.stringify(out.outputFiles?.[0]?.text ?? '')};`, loader: 'js', watchFiles: [entry] };
         });
     },
 });
